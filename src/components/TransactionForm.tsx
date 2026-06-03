@@ -1,0 +1,143 @@
+"use client";
+
+import { FormEvent, useMemo, useState } from "react";
+
+import { createTransaction, TransactionValidationError } from "@/lib/bank-actions";
+import type { BankTransaction, ChildAccount } from "@/lib/domain";
+import { calculateMonthlyInterestYen } from "@/lib/interest";
+import { formatYen, parseYenInput } from "@/lib/money";
+
+type TransactionFormProps = {
+  account: ChildAccount;
+  transactions: BankTransaction[];
+  onTransactionsChange: (transactions: BankTransaction[]) => void;
+};
+
+export function TransactionForm({ account, transactions, onTransactionsChange }: TransactionFormProps) {
+  const [type, setType] = useState<"deposit" | "withdrawal">("deposit");
+  const [amount, setAmount] = useState("");
+  const [memo, setMemo] = useState("");
+  const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+
+  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const nextInterestYen = calculateMonthlyInterestYen({
+    balanceYen: transactions
+      .filter((transaction) => transaction.accountId === account.id)
+      .reduce((sum, transaction) => sum + transaction.amountYen, 0),
+    annualInterestRateBps: account.annualInterestRateBps,
+  });
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    try {
+      const transaction = createTransaction({
+        accountId: account.id,
+        type,
+        amountYen: parseYenInput(amount),
+        occurredOn: today,
+        memo,
+        existingTransactions: transactions,
+      });
+
+      onTransactionsChange([...transactions, transaction]);
+      setAmount("");
+      setMemo("");
+      setMessage({
+        kind: "success",
+        text: `${type === "deposit" ? "入金" : "出金"}を記録しました`,
+      });
+    } catch (error) {
+      setMessage({
+        kind: "error",
+        text:
+          error instanceof TransactionValidationError || error instanceof Error
+            ? error.message
+            : "取引の記録に失敗しました",
+      });
+    }
+  }
+
+  function handleAddInterest() {
+    if (nextInterestYen <= 0) {
+      setMessage({ kind: "error", text: "付与できる利息がありません" });
+      return;
+    }
+
+    const transaction: BankTransaction = {
+      id: crypto.randomUUID(),
+      accountId: account.id,
+      type: "interest",
+      amountYen: nextInterestYen,
+      occurredOn: today,
+      memo: "月次利息を手動付与",
+    };
+
+    onTransactionsChange([...transactions, transaction]);
+    setMessage({ kind: "success", text: `利息 ${formatYen(nextInterestYen)} を付与しました` });
+  }
+
+  return (
+    <div className="rounded-3xl border border-amber-200 bg-white p-6 shadow-sm">
+      <div className="flex items-start gap-3">
+        <span className="text-2xl">🧾</span>
+        <div>
+          <h3 className="text-lg font-bold text-stone-950">入出金を記録する</h3>
+          <p className="mt-1 text-sm leading-6 text-stone-600">
+            いまはブラウザ内保存のMVPです。Supabase接続後は同じ操作をDBへ保存します。
+          </p>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="mt-5 grid gap-3 md:grid-cols-[150px_1fr_1fr_auto]">
+        <select
+          value={type}
+          onChange={(event) => setType(event.target.value as "deposit" | "withdrawal")}
+          className="rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-semibold outline-none focus:border-amber-400"
+        >
+          <option value="deposit">入金</option>
+          <option value="withdrawal">出金</option>
+        </select>
+        <input
+          inputMode="numeric"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          placeholder="金額 例: 500"
+          className="rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 outline-none focus:border-amber-400"
+        />
+        <input
+          value={memo}
+          onChange={(event) => setMemo(event.target.value)}
+          placeholder="メモ 例: おこづかい"
+          className="rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 outline-none focus:border-amber-400"
+        />
+        <button className="rounded-2xl bg-amber-500 px-5 py-3 font-bold text-white shadow-sm hover:bg-amber-600">
+          記録
+        </button>
+      </form>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 p-4">
+        <p className="text-sm font-semibold text-emerald-800">
+          次の月次利息見込み: <span className="text-lg font-black">+{formatYen(nextInterestYen)}</span>
+        </p>
+        <button
+          type="button"
+          onClick={handleAddInterest}
+          className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700"
+        >
+          利息を付与
+        </button>
+      </div>
+
+      {message ? (
+        <p
+          className={`mt-4 rounded-2xl px-4 py-3 text-sm font-bold ${
+            message.kind === "success" ? "bg-sky-50 text-sky-800" : "bg-rose-50 text-rose-800"
+          }`}
+        >
+          {message.text}
+        </p>
+      ) : null}
+    </div>
+  );
+}
