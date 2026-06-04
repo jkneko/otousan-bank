@@ -17,7 +17,67 @@ export function TransactionList({ rows }: { rows: StatementRow[] }) {
         <div className="absolute inset-x-0 bottom-0 h-0.5 border-b border-dashed border-amber-900/20" />
       </div>
 
-      <div className="overflow-x-auto">
+      {/* ■ スマホ表示: モバイル最適化のリストレイアウト (画面幅 md 未満で表示) */}
+      <div className="block md:hidden">
+        {rows.length === 0 ? (
+          <div className="py-10 text-center font-bold text-stone-400 bg-white/50 rounded-lg">
+            まだお取引がありません。最初の入金を記録しましょう！
+          </div>
+        ) : (
+          <div className="divide-y divide-stone-200/60">
+            {rows.map(({ transaction, balanceYen }, index) => {
+              const style = typeStyles[transaction.type];
+              const isPositive = transaction.amountYen >= 0;
+
+              return (
+                <div
+                  key={transaction.id}
+                  className="py-4 flex items-start justify-between gap-3 text-stone-800"
+                >
+                  {/* 左側情報 (インデックス, 日付, タイプタグ, メモ) */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[11px] font-black text-amber-900/40 font-mono">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="text-xs font-bold text-stone-500 font-mono tracking-tight text-stone-600">
+                        {transaction.occurredOn.replace(/-/g, "/")}
+                      </span>
+                      <span
+                        className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-black leading-none border ${style.bg} ${style.text} ${style.border}`}
+                      >
+                        {style.label}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 text-[14px] font-semibold text-stone-800 break-words font-sans leading-snug">
+                      {transaction.memo || <span className="text-stone-300">---</span>}
+                    </div>
+                  </div>
+
+                  {/* 右側情報 (金額, 取引残高) */}
+                  <div className="text-right flex-shrink-0 flex flex-col justify-between items-end min-w-[110px]">
+                    <div
+                      className={`text-[15px] font-extrabold font-mono tabular-nums ${
+                        isPositive ? "text-emerald-700" : "text-rose-700"
+                      }`}
+                    >
+                      {isPositive ? "+" : "-"}
+                      {formatYen(Math.abs(transaction.amountYen))}
+                    </div>
+                    <div className="mt-1 text-xs text-stone-500 font-medium font-mono tabular-nums">
+                      <span className="text-[10px] text-stone-400 font-bold mr-1">残高</span>
+                      {formatYen(balanceYen)}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* ■ デスクトップ表示: これまでの精密な通帳表 (画面幅 md 以上で表示) */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full min-w-[700px] border-collapse text-left font-mono text-sm text-stone-800">
           <thead>
             <tr className="border-b-2 border-stone-200 text-[#8b6f4c] font-bold">
@@ -57,7 +117,7 @@ export function TransactionList({ rows }: { rows: StatementRow[] }) {
                       {transaction.occurredOn.replace(/-/g, "/")}
                     </td>
 
-                    {/* 取引種別（可愛いラベル） */}
+                    {/* 取引種別 */}
                     <td className="px-3 py-4">
                       <span
                         className={`inline-block rounded px-2 py-0.5 text-xs font-black border ${style.bg} ${style.text} ${style.border}`}
@@ -95,7 +155,8 @@ export function TransactionList({ rows }: { rows: StatementRow[] }) {
 
       <div className="mt-6 flex items-center justify-between border-t border-dashed border-stone-200 pt-4 text-xs font-bold text-stone-400 font-sans">
         <span>▲ PAGE 01</span>
-        <span>お父さん銀行は子供たちの「貯めるチカラ」を応援します。</span>
+        <span className="hidden sm:inline">お父さん銀行は子供たちの「貯めるチカラ」を応援します。</span>
+        <span className="sm:hidden">お父さん銀行おあずかりシステム</span>
         <span>O.B. CARD SYSTEM ▲</span>
       </div>
     </div>
