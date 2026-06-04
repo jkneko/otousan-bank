@@ -24,7 +24,7 @@ export const demoTransactions: BankTransaction[] = [
     type: "deposit",
     amountYen: 10_000,
     occurredOn: "2026-01-01",
-    memo: "お年玉を預け入れ",
+    memo: "お年玉",
   },
   {
     id: "taro-2026-02-01",
@@ -43,20 +43,12 @@ export const demoTransactions: BankTransaction[] = [
     memo: "おこづかい",
   },
   {
-    id: "taro-2026-04-10",
-    accountId: "taro",
-    type: "withdrawal",
-    amountYen: -800,
-    occurredOn: "2026-04-10",
-    memo: "本を買った",
-  },
-  {
     id: "hanako-2026-01-01",
     accountId: "hanako",
     type: "deposit",
     amountYen: 5_000,
     occurredOn: "2026-01-01",
-    memo: "お年玉を預け入れ",
+    memo: "お年玉",
   },
   {
     id: "hanako-2026-02-01",

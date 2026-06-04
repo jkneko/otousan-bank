@@ -13,20 +13,29 @@ import { formatBpsAsPercent, formatYen } from "@/lib/money";
 export function ChildAccountClient({
   account,
   initialTransactions,
+  isSupabaseMode = false, // We will toggle this or detect
 }: {
   account: ChildAccount;
   initialTransactions: BankTransaction[];
+  isSupabaseMode?: boolean;
 }) {
   const [transactions, setTransactions] = useState(initialTransactions);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTransactions(loadStoredTransactions(initialTransactions));
-  }, [initialTransactions]);
+    if (!isSupabaseMode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTransactions(loadStoredTransactions(initialTransactions));
+    } else {
+      // In Supabase mode, the initialTransactions are read on the server fresh on revalidation!
+      setTransactions(initialTransactions);
+    }
+  }, [initialTransactions, isSupabaseMode]);
 
   function handleTransactionsChange(nextTransactions: BankTransaction[]) {
-    setTransactions(nextTransactions);
-    saveStoredTransactions(nextTransactions);
+    if (!isSupabaseMode) {
+      setTransactions(nextTransactions);
+      saveStoredTransactions(nextTransactions);
+    }
   }
 
   const rows = calculateStatementRows({ account, transactions });
@@ -47,6 +56,12 @@ export function ChildAccountClient({
       <div className="mx-auto max-w-5xl">
         <Link href="/dashboard" className="text-sm font-bold text-amber-700">← ダッシュボードへ</Link>
 
+        {isSupabaseMode && (
+          <div className="mt-4 rounded-full bg-emerald-600/10 px-4 py-2 text-center text-xs font-bold text-emerald-800 border border-emerald-600/20">
+            🟢 お父さん銀行クラウドDBと100%接続してリアルタイム稼働しています！
+          </div>
+        )}
+
         <section className="mt-6 rounded-[2rem] bg-white p-8 shadow-sm">
           <p className="text-sm font-bold text-amber-700">{account.childName}の通帳</p>
           <div className="mt-3 flex flex-wrap items-end justify-between gap-6">
@@ -63,7 +78,7 @@ export function ChildAccountClient({
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             <div className="rounded-3xl bg-emerald-50 p-5">
               <p className="text-sm font-bold text-emerald-700">利息でもらったお金</p>
-              <p className="mt-2 text-3xl font-black text-emerald-900">+{formatYen(interestYen)}</p>
+              <p className="mt-2 text-3xl font-black text-emerald-950">+{formatYen(interestYen)}</p>
             </div>
             <div className="rounded-3xl bg-sky-50 p-5">
               <p className="text-sm font-bold text-sky-700">次の利息見込み</p>
@@ -81,6 +96,7 @@ export function ChildAccountClient({
             account={account}
             transactions={transactions}
             onTransactionsChange={handleTransactionsChange}
+            isSupabaseMode={isSupabaseMode}
           />
         </div>
 

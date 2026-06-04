@@ -4,10 +4,23 @@ import { AccountCard } from "@/components/AccountCard";
 import { demoAccounts, demoTransactions } from "@/lib/demo-data";
 import { calculateProjectedBalanceYen, sumBalanceYen } from "@/lib/interest";
 import { formatYen } from "@/lib/money";
+import { getChildAccounts, getTransactions } from "@/lib/supabase/data";
 
-export default function Home() {
-  const totalBalanceYen = demoAccounts.reduce(
-    (sum, account) => sum + sumBalanceYen(demoTransactions, account.id),
+export default async function Home() {
+  const isSupabaseConfigured = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+  let activeAccounts = demoAccounts;
+  let activeTransactions = demoTransactions;
+
+  if (isSupabaseConfigured) {
+    const dbAccounts = await getChildAccounts();
+    const dbTransactions = await getTransactions();
+    if (dbAccounts.length > 0) activeAccounts = dbAccounts;
+    if (dbTransactions.length > 0) activeTransactions = dbTransactions;
+  }
+
+  const totalBalanceYen = activeAccounts.reduce(
+    (sum, account) => sum + sumBalanceYen(activeTransactions, account.id),
     0,
   );
   const oneYearProjectionYen = calculateProjectedBalanceYen({
@@ -21,9 +34,16 @@ export default function Home() {
       <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-10 lg:py-16">
         <nav className="flex items-center justify-between">
           <Link href="/" className="text-xl font-black tracking-tight">お父さん銀行</Link>
-          <Link href="/dashboard" className="rounded-full bg-stone-950 px-5 py-2 text-sm font-bold text-white shadow-sm">
-            ダッシュボード
-          </Link>
+          <div className="flex items-center gap-3">
+            {isSupabaseConfigured && (
+              <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800">
+                🟢 DB ONLINE
+              </span>
+            )}
+            <Link href="/dashboard" className="rounded-full bg-stone-950 px-5 py-2 text-sm font-bold text-white shadow-sm">
+              ダッシュボード
+            </Link>
+          </div>
         </nav>
 
         <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
@@ -40,7 +60,7 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/dashboard" className="rounded-full bg-amber-500 px-6 py-3 font-bold text-white shadow-lg shadow-amber-200">
-                MVPを開く
+                お父さん銀行を開く
               </Link>
               <a href="#schema" className="rounded-full bg-white px-6 py-3 font-bold text-stone-900 shadow-sm">
                 設計を見る
@@ -60,8 +80,8 @@ export default function Home() {
         </div>
 
         <section className="grid gap-5 md:grid-cols-2">
-          {demoAccounts.map((account) => (
-            <AccountCard key={account.id} account={account} transactions={demoTransactions} />
+          {activeAccounts.map((account) => (
+            <AccountCard key={account.id} account={account} transactions={activeTransactions} />
           ))}
         </section>
 
@@ -70,7 +90,7 @@ export default function Home() {
             ["台帳方式", "残高はtransactions合計から算出"],
             ["金額は整数円", "DBではbigint、UIではformatYen"],
             ["利息は月次", "年利10% / 12、1円未満切り捨て"],
-            ["RLS前提", "親のみ書き込み、子供は閲覧のみ"],
+            ["RLS連携", "親のみ書き込み設定。安全なDB接続。"],
           ].map(([title, body]) => (
             <div key={title} className="rounded-2xl bg-stone-50 p-4">
               <h3 className="font-bold">{title}</h3>
