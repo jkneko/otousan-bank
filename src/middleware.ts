@@ -32,21 +32,24 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // This will refresh session if expired - required for Server Components
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  // Redirect to login if accessing guarded routes (/dashboard or /children) without session
+  const url = request.nextUrl.clone();
+  const path = url.pathname;
+
+  const isGuardedRoute = path.startsWith("/dashboard") || path.startsWith("/children");
+  if (isGuardedRoute && !user) {
+    // Only redirect if there is real DB config configured
+    url.pathname = "/login";
+    return NextResponse.redirect(url);
+  }
 
   return supabaseResponse;
 }
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * Feel free to modify this pattern to include more paths.
-     */
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

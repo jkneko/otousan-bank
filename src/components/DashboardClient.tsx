@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { logoutAction } from "@/lib/supabase/auth-actions";
 import { AccountCard } from "@/components/AccountCard";
 import type { BankTransaction, ChildAccount } from "@/lib/domain";
 import { sumBalanceYen, sumInterestYen } from "@/lib/interest";
@@ -59,44 +60,65 @@ export function DashboardClient({
   }
 
   return (
-    <main className="min-h-screen bg-stone-50 px-6 py-10 text-stone-950">
-      <div className="mx-auto max-w-6xl">
-        {isSupabaseMode && (
-          <div className="mb-6 rounded-full bg-emerald-600/10 px-4 py-2 text-center text-xs font-bold text-emerald-800 border border-emerald-600/20">
-            🟢 お父さん銀行クラウドDBと100%接続してリアルタイム稼働しています！
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-end justify-between gap-4">
+    <main className="min-h-screen bg-[#faf8f5] px-6 py-12 text-stone-900 font-sans">
+      <div className="mx-auto max-w-5xl">
+        <header className="flex flex-col gap-6 border-b border-stone-200 pb-8 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-sm font-bold text-amber-700">Parent Dashboard</p>
-            <h1 className="mt-2 text-4xl font-black">お父さん銀行ダッシュボード</h1>
-            <p className="mt-3 text-sm text-stone-500">
+            <h1 className="text-3xl font-black tracking-tight text-stone-950">お父さん銀行</h1>
+            <p className="mt-2 text-sm text-stone-500 font-medium">
               {isSupabaseMode
-                ? "おこづかい・預かり履歴は各口座の通帳ページで記録できます。"
-                : "入出金は各口座の通帳ページで記録できます。現在はブラウザ内保存です。"}
+                ? "保護されたクラウドデータベースで安全に管理中"
+                : "ブラウザ一時保存モード（デモ動作中）"}
             </p>
           </div>
-          <div className="rounded-3xl bg-white p-5 text-right shadow-sm border border-amber-900/10">
-            <p className="text-sm text-stone-500">総残高</p>
-            <p className="text-3xl font-black">{formatYen(totalBalanceYen)}</p>
-            <p className="mt-1 text-sm font-bold text-emerald-700">利息合計 +{formatYen(totalInterestYen)}</p>
+
+          <div className="flex items-center gap-3">
+            {isSupabaseMode && (
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-600 hover:bg-stone-50"
+                >
+                  ログアウト
+                </button>
+              </form>
+            )}
             {!isSupabaseMode && (
               <button
                 type="button"
                 onClick={handleReset}
-                className="mt-4 rounded-full bg-stone-100 px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-200"
+                className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-600 hover:bg-stone-50"
               >
                 デモデータに戻す
               </button>
             )}
           </div>
-        </div>
+        </header>
 
-        <section className="mt-8 grid gap-5 md:grid-cols-2">
-          {accounts.map((account) => (
-            <AccountCard key={account.id} account={account} transactions={transactions} />
-          ))}
+        <section className="mt-10 grid gap-6 md:grid-cols-3">
+          <div className="border border-stone-200 bg-white p-6 rounded-xl">
+            <p className="text-xs font-bold text-stone-400 uppercase tracking-wider">総お預かり残高</p>
+            <p className="mt-2 text-3xl font-black text-stone-950 tabular-nums">{formatYen(totalBalanceYen)}</p>
+          </div>
+          <div className="border border-stone-200 bg-white p-6 rounded-xl">
+            <p className="text-xs font-bold text-stone-400 uppercase tracking-wider">これまで付与した利息</p>
+            <p className="mt-2 text-3xl font-black text-emerald-800 tabular-nums">+{formatYen(totalInterestYen)}</p>
+          </div>
+          <div className="border border-stone-200 bg-white p-6 rounded-xl flex flex-col justify-center">
+            <p className="text-xs font-medium leading-relaxed text-stone-500">
+              各うちょう（通帳）ページを開くと、未付与のごほうび利息が
+              <strong> 自動的に計算され追加（複利付与）</strong>されます。
+            </p>
+          </div>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="text-lg font-black text-stone-950 mb-4">お取引口座（うちょう）一覧</h2>
+          <div className="grid gap-6 md:grid-cols-2">
+            {accounts.map((account) => (
+              <AccountCard key={account.id} account={account} transactions={transactions} />
+            ))}
+          </div>
         </section>
       </div>
     </main>

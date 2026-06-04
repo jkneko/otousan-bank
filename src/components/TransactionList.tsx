@@ -9,14 +9,10 @@ const typeStyles = {
 };
 
 export function TransactionList({ rows }: { rows: StatementRow[] }) {
-  // We reverse the rows to show the newest at the top, like an open passbook, or keep oldest to newest but stylish.
-  // In real bank passbooks, it flows from oldest to newest (index 1, 2, 3...) so they are appended at the bottom.
-  // Let's keep chronological order (oldest first) but with a clear number line (No.) like a paper passbook!
-
   return (
-    <div className="overflow-hidden rounded-3xl border-4 border-amber-900/10 bg-[#fdfaf2] p-4 shadow-inner md:p-6">
-      {/* 通帳のヘッダー・折り返し線風デザイン */}
-      <div className="relative mb-6 rounded-2xl bg-amber-900/5 px-4 py-3 text-center text-xs font-black tracking-widest text-[#8b6f4c] uppercase">
+    <div className="overflow-hidden border border-stone-200 bg-[#fdfaf2] p-4 shadow-inner rounded-xl md:p-6">
+      {/* 折返し線インク調デザイン */}
+      <div className="relative mb-6 rounded-lg bg-stone-900/[0.03] px-4 py-3 text-center text-xs font-black tracking-widest text-[#8b6f4c] uppercase">
         <span>📖 お父さん銀行 通帳台帳 (PASSBOOK STATEMENT)</span>
         <div className="absolute inset-x-0 bottom-0 h-0.5 border-b border-dashed border-amber-900/20" />
       </div>
@@ -24,7 +20,7 @@ export function TransactionList({ rows }: { rows: StatementRow[] }) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[700px] border-collapse text-left font-mono text-sm text-stone-800">
           <thead>
-            <tr className="border-b-2 border-amber-900/20 text-[#8b6f4c] font-bold">
+            <tr className="border-b-2 border-stone-200 text-[#8b6f4c] font-bold">
               <th className="px-3 py-3 w-[60px] text-center">No.</th>
               <th className="px-3 py-3 w-[120px]">日付</th>
               <th className="px-3 py-3 w-[150px]">お取引しゅるい</th>
@@ -34,10 +30,10 @@ export function TransactionList({ rows }: { rows: StatementRow[] }) {
               <th className="px-3 py-3 w-[150px] text-right font-black">さしひき残高</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-amber-900/5">
+          <tbody className="divide-y divide-stone-200/50">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3 py-10 text-center font-bold text-stone-400 bg-white/50 rounded-2xl">
+                <td colSpan={7} className="px-3 py-10 text-center font-bold text-stone-400 bg-white/50 rounded-lg">
                   まだお取引がありません。最初の入金を記録しましょう！
                 </td>
               </tr>
@@ -49,7 +45,7 @@ export function TransactionList({ rows }: { rows: StatementRow[] }) {
                 return (
                   <tr
                     key={transaction.id}
-                    className="hover:bg-amber-900/[0.02] transition-colors"
+                    className="hover:bg-amber-900/[0.01] transition-colors"
                   >
                     {/* 行番号 */}
                     <td className="px-3 py-4 text-center font-bold text-amber-900/40">
@@ -64,7 +60,7 @@ export function TransactionList({ rows }: { rows: StatementRow[] }) {
                     {/* 取引種別（可愛いラベル） */}
                     <td className="px-3 py-4">
                       <span
-                        className={`inline-block rounded-lg px-2.5 py-1 text-xs font-black border ${style.bg} ${style.text} ${style.border}`}
+                        className={`inline-block rounded px-2 py-0.5 text-xs font-black border ${style.bg} ${style.text} ${style.border}`}
                       >
                         {style.label}
                       </span>
@@ -85,7 +81,7 @@ export function TransactionList({ rows }: { rows: StatementRow[] }) {
                       {!isPositive ? formatYen(Math.abs(transaction.amountYen)) : ""}
                     </td>
 
-                    {/* 差引残高（通帳で一番大事なところ、太字デジタル風または丸文字） */}
+                    {/* 差引残高 */}
                     <td className="px-3 py-4 text-right font-black text-amber-950 tabular-nums text-base">
                       {formatYen(balanceYen)}
                     </td>
@@ -97,8 +93,7 @@ export function TransactionList({ rows }: { rows: StatementRow[] }) {
         </table>
       </div>
 
-      {/* 通帳の底に紙の質感や、ノッチ・磁気ストライプ風のアクセントを追加 */}
-      <div className="mt-6 flex items-center justify-between border-t border-dashed border-amber-900/10 pt-4 text-xs font-bold text-amber-900/40 font-sans">
+      <div className="mt-6 flex items-center justify-between border-t border-dashed border-stone-200 pt-4 text-xs font-bold text-stone-400 font-sans">
         <span>▲ PAGE 01</span>
         <span>お父さん銀行は子供たちの「貯めるチカラ」を応援します。</span>
         <span>O.B. CARD SYSTEM ▲</span>

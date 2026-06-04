@@ -21,35 +21,35 @@ export function AccountCard({
   return (
     <Link
       href={`/children/${account.id}`}
-      className="group rounded-3xl border border-amber-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
+      className="group block border border-stone-200 bg-white p-6 transition-colors hover:border-stone-400 rounded-xl"
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-amber-700">{account.childName}の口座</p>
-          <h2 className="mt-1 text-2xl font-bold text-stone-950">{account.accountName}</h2>
+          <p className="text-xs font-semibold text-stone-500">{account.childName} のうちょう</p>
+          <h2 className="mt-1 text-xl font-bold text-stone-900">{account.accountName}</h2>
         </div>
-        <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-700">
+        <span className="inline-block border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-600 rounded">
           年利 {formatBpsAsPercent(account.annualInterestRateBps)}
         </span>
       </div>
 
-      <div className="mt-8">
-        <p className="text-sm text-stone-500">現在の残高</p>
-        <p className="mt-2 text-4xl font-black tracking-tight text-stone-950">{formatYen(balanceYen)}</p>
+      <div className="mt-6">
+        <p className="text-xs text-stone-400 uppercase tracking-wider">げんざいのざんだか</p>
+        <p className="mt-1.5 text-3xl font-black text-stone-950 tabular-nums">{formatYen(balanceYen)}</p>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 text-sm">
-        <div className="rounded-2xl bg-amber-50 p-4">
-          <p className="text-stone-500">これまでの利息</p>
+      <div className="mt-6 grid grid-cols-2 gap-4 border-t border-stone-100 pt-4 text-xs font-medium">
+        <div>
+          <p className="text-stone-400">これまでのごほうび</p>
           <p className="mt-1 font-bold text-emerald-700">+{formatYen(interestYen)}</p>
         </div>
-        <div className="rounded-2xl bg-sky-50 p-4">
-          <p className="text-stone-500">次の月利見込み</p>
-          <p className="mt-1 font-bold text-sky-700">+{formatYen(nextInterestYen)}</p>
+        <div>
+          <p className="text-stone-400">つぎのりそく（見込み）</p>
+          <p className="mt-1 font-bold text-stone-600">+{formatYen(nextInterestYen)}</p>
         </div>
       </div>
 
-      <p className="mt-6 text-sm font-semibold text-amber-700 group-hover:text-amber-900">通帳を見る →</p>
+      <p className="mt-6 text-xs font-semibold text-amber-800 group-hover:text-amber-950">記帳履歴・うちょうを見る →</p>
     </Link>
   );
 }

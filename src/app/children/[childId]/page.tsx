@@ -1,6 +1,7 @@
 import { getChildAccounts, getTransactions } from "@/lib/supabase/data";
 import { demoAccounts, demoTransactions } from "@/lib/demo-data";
 import { ChildAccountClient } from "@/components/ChildAccountClient";
+import { processAutomaticInterest } from "@/lib/supabase/interest-scheduler";
 import { notFound } from "next/navigation";
 
 export default async function ChildAccountPage({ params }: { params: Promise<{ childId: string }> }) {
@@ -9,13 +10,18 @@ export default async function ChildAccountPage({ params }: { params: Promise<{ c
   const isSupabaseConfigured = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
 
   if (isSupabaseConfigured) {
+    // Access trigger: Calculate and run missing monthly interest runs automatically!
+    try {
+      await processAutomaticInterest(childId);
+    } catch (err) {
+      console.error("Automatic interest accrue failed:", err);
+    }
+
     const rawAccounts = await getChildAccounts();
-    // Fallback if seeded or not
     const account = rawAccounts.find((a) => a.id === childId) || demoAccounts.find((a) => a.id === childId);
     if (!account) notFound();
 
     const transactions = await getTransactions(account.id);
-    // If no transactions in Supabase yet, we can fallback to seed transactions for first visit!
     const activeTransactions = transactions.length > 0 ? transactions : demoTransactions.filter(t => t.accountId === account.id);
 
     return (

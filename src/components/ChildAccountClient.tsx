@@ -13,7 +13,7 @@ import { formatBpsAsPercent, formatYen } from "@/lib/money";
 export function ChildAccountClient({
   account,
   initialTransactions,
-  isSupabaseMode = false, // We will toggle this or detect
+  isSupabaseMode = false,
 }: {
   account: ChildAccount;
   initialTransactions: BankTransaction[];
@@ -26,7 +26,6 @@ export function ChildAccountClient({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTransactions(loadStoredTransactions(initialTransactions));
     } else {
-      // In Supabase mode, the initialTransactions are read on the server fresh on revalidation!
       setTransactions(initialTransactions);
     }
   }, [initialTransactions, isSupabaseMode]);
@@ -52,56 +51,62 @@ export function ChildAccountClient({
   });
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-stone-50 to-amber-50 px-6 py-10 text-stone-950">
+    <main className="min-h-screen bg-[#faf8f5] px-6 py-12 text-stone-900 font-sans">
       <div className="mx-auto max-w-5xl">
-        <Link href="/dashboard" className="text-sm font-bold text-amber-700">← ダッシュボードへ</Link>
+        <nav className="flex items-center justify-between border-b border-stone-200 pb-6">
+          <Link href="/dashboard" className="text-sm font-bold text-amber-800 hover:text-amber-950">
+            ← ダッシュボード
+          </Link>
+          {isSupabaseMode && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 border border-emerald-200">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              クラウドDB接続中
+            </span>
+          )}
+        </nav>
 
-        {isSupabaseMode && (
-          <div className="mt-4 rounded-full bg-emerald-600/10 px-4 py-2 text-center text-xs font-bold text-emerald-800 border border-emerald-600/20">
-            🟢 お父さん銀行クラウドDBと100%接続してリアルタイム稼働しています！
-          </div>
-        )}
-
-        <section className="mt-6 rounded-[2rem] bg-white p-8 shadow-sm">
-          <p className="text-sm font-bold text-amber-700">{account.childName}の通帳</p>
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-6">
+        <section className="mt-8 border border-stone-200 bg-white p-8 rounded-xl">
+          <p className="text-xs font-bold text-stone-400 uppercase tracking-wider">{account.childName} のうちょう</p>
+          <div className="mt-3 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
-              <h1 className="text-4xl font-black">{account.accountName}</h1>
-              <p className="mt-3 text-stone-600">年利 {formatBpsAsPercent(account.annualInterestRateBps)}・月次複利・1円未満切り捨て</p>
+              <h1 className="text-3xl font-black text-stone-950">{account.accountName}</h1>
+              <p className="mt-2 text-xs text-stone-500 font-medium">
+                年利 {formatBpsAsPercent(account.annualInterestRateBps)}・月次複利（毎月自動計算）
+              </p>
             </div>
-            <div className="text-right">
-              <p className="text-sm text-stone-500">現在の残高</p>
-              <p className="text-5xl font-black">{formatYen(balanceYen)}</p>
+            <div className="md:text-right">
+              <p className="text-xs font-bold text-stone-400 uppercase tracking-wider">げんざいのざんだか</p>
+              <p className="text-4xl font-black text-stone-950 tabular-nums mt-1">{formatYen(balanceYen)}</p>
             </div>
           </div>
 
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <div className="rounded-3xl bg-emerald-50 p-5">
-              <p className="text-sm font-bold text-emerald-700">利息でもらったお金</p>
-              <p className="mt-2 text-3xl font-black text-emerald-950">+{formatYen(interestYen)}</p>
+          <div className="mt-8 grid gap-4 grid-cols-1 md:grid-cols-3 border-t border-stone-100 pt-6">
+            <div>
+              <p className="text-xs font-bold text-stone-400">これまでのごほうび利息</p>
+              <p className="mt-1 text-xl font-bold text-emerald-700">+{formatYen(interestYen)}</p>
             </div>
-            <div className="rounded-3xl bg-sky-50 p-5">
-              <p className="text-sm font-bold text-sky-700">次の利息見込み</p>
-              <p className="mt-2 text-3xl font-black text-sky-900">+{formatYen(nextInterestYen)}</p>
+            <div>
+              <p className="text-xs font-bold text-stone-400">つぎの月利見込み</p>
+              <p className="mt-1 text-xl font-bold text-stone-600">+{formatYen(nextInterestYen)}</p>
             </div>
-            <div className="rounded-3xl bg-amber-50 p-5">
-              <p className="text-sm font-bold text-amber-700">1年後の見込み</p>
-              <p className="mt-2 text-3xl font-black text-amber-900">{formatYen(oneYearProjectionYen)}</p>
+            <div>
+              <p className="text-xs font-bold text-stone-400">1ねんごの見込み額</p>
+              <p className="mt-1 text-xl font-bold text-amber-900">{formatYen(oneYearProjectionYen)}</p>
             </div>
           </div>
         </section>
 
-        <div className="mt-6">
+        <section className="mt-8">
           <TransactionForm
             account={account}
             transactions={transactions}
             onTransactionsChange={handleTransactionsChange}
             isSupabaseMode={isSupabaseMode}
           />
-        </div>
+        </section>
 
-        <section className="mt-6">
-          <h2 className="mb-4 text-2xl font-black">取引履歴</h2>
+        <section className="mt-10">
+          <h2 className="text-lg font-black text-stone-950 mb-4">おりひき（記帳）履歴</h2>
           <TransactionList rows={rows} />
         </section>
       </div>

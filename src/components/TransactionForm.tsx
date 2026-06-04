@@ -46,7 +46,7 @@ export function TransactionForm({ account, transactions, onTransactionsChange, i
     try {
       parseYenInput(amount);
     } catch (err) {
-      const errorText = err instanceof Error ? err.message : "読み込みエラー";
+      const errorText = err instanceof Error ? err.message : "入力エラー";
       setMessage({ kind: "error", text: errorText });
       return;
     }
@@ -69,7 +69,7 @@ export function TransactionForm({ account, transactions, onTransactionsChange, i
         setMemo("");
         setMessage({
           kind: "success",
-          text: `【お父さん銀行データベース】${type === "deposit" ? "入金" : "出金"}を安全に保存しました！`,
+          text: `お取り引き（${type === "deposit" ? "入金" : "出金"}）を安全にDBに記帳しました。`,
         });
       } else {
         setMessage({
@@ -94,7 +94,7 @@ export function TransactionForm({ account, transactions, onTransactionsChange, i
         setMemo("");
         setMessage({
           kind: "success",
-          text: `${type === "deposit" ? "入金" : "出金"}を記録しました（ブラウザ内一時保存）`,
+          text: `${type === "deposit" ? "入金" : "出金"}を記録しました（デモ用ブラウザ保存）`,
         });
       } catch (error) {
         setMessage({
@@ -129,7 +129,7 @@ export function TransactionForm({ account, transactions, onTransactionsChange, i
       if (res.success) {
         setMessage({
           kind: "success",
-          text: `【お父さん銀行データベース】${targetMonth.slice(5)}月分のご褒美利息 ${formatYen(nextInterestYen)} を付与し、二重付与ロックを掛けました！`,
+          text: `${targetMonth.slice(5)}月分のごほうび利息 ${formatYen(nextInterestYen)} を付与しました。`,
         });
       } else {
         setMessage({
@@ -145,7 +145,7 @@ export function TransactionForm({ account, transactions, onTransactionsChange, i
         type: "interest",
         amountYen: nextInterestYen,
         occurredOn: today,
-        memo: `${targetMonth.slice(5)}月分の利息（ブラウザ内一時保存）`,
+        memo: `${targetMonth.slice(5)}月分の利息（デモ用ブラウザ保存）`,
       };
 
       onTransactionsChange([...transactions, transaction]);
@@ -155,72 +155,73 @@ export function TransactionForm({ account, transactions, onTransactionsChange, i
   }
 
   return (
-    <div className="rounded-3xl border border-amber-200 bg-white p-6 shadow-sm">
-      <div className="flex items-start gap-3">
-        <span className="text-2xl">🧾</span>
-        <div>
-          <h3 className="text-lg font-bold text-stone-950">
-            {isSupabaseMode ? "💰 お父さん銀行クラウドDBへ記録" : "入出金を記録する"}
-          </h3>
-          <p className="mt-1 text-sm leading-6 text-stone-600">
-            {isSupabaseMode
-              ? "保護されたお父さん銀行データベースに直接つながっています。セキュリティルール（RLS）で安全に暗号保護されています。"
-              : "いまはブラウザ内保存のMVPです。Supabase接続後は同じ操作をDBへ保存します。"}
-          </p>
-        </div>
-      </div>
+    <div className="border border-stone-200 bg-white p-6 rounded-xl">
+      <h3 className="text-base font-black text-stone-900 flex items-center gap-2">
+        <span>⚙️</span>
+        お取り引きの追加・ごほうび記帳
+      </h3>
+      <p className="mt-1 text-xs text-stone-500 font-medium">
+        {isSupabaseMode
+          ? "ここに記録した内容は、リアルタイムにお手元のクラウドデータベース（PostgreSQL）に安全に反映されます。"
+          : "デモ動作中。データはブラウザのlocalStorageに一時的に保存されます。"}
+      </p>
 
-      <form onSubmit={handleSubmit} className="mt-5 grid gap-3 md:grid-cols-[150px_1fr_1fr_auto]">
+      <form onSubmit={handleSubmit} className="mt-5 grid gap-3 grid-cols-1 sm:grid-cols-4">
         <select
           value={type}
           disabled={isSubmitting}
           onChange={(event) => setType(event.target.value as "deposit" | "withdrawal")}
-          className="rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 font-semibold outline-none focus:border-amber-400 disabled:opacity-50"
+          className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm font-semibold outline-none focus:border-stone-400 disabled:opacity-50"
         >
-          <option value="deposit">入金</option>
-          <option value="withdrawal">出金</option>
+          <option value="deposit">おあずかり（入金）</option>
+          <option value="withdrawal">おひきだし（出金）</option>
         </select>
         <input
           inputMode="numeric"
           disabled={isSubmitting}
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
-          placeholder="金額 例: 500"
-          className="rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 outline-none focus:border-amber-400 disabled:opacity-50"
+          placeholder="金額 (円) 例: 1000"
+          className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm outline-none focus:border-stone-400 disabled:opacity-50 font-mono"
         />
         <input
           disabled={isSubmitting}
           value={memo}
           onChange={(event) => setMemo(event.target.value)}
-          placeholder="メモ 例: おこづかい"
-          className="rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 outline-none focus:border-amber-400 disabled:opacity-50"
+          placeholder="おつかい理由・めも 例: おこづかい"
+          className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm outline-none focus:border-stone-400 disabled:opacity-50"
         />
         <button
           disabled={isSubmitting}
-          className="rounded-2xl bg-amber-500 px-5 py-3 font-bold text-white shadow-sm hover:bg-amber-600 disabled:opacity-50"
+          className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-bold text-white hover:bg-stone-800 disabled:opacity-50"
         >
-          {isSubmitting ? "送信中..." : "記録"}
+          {isSubmitting ? "記帳中..." : "お取引を記帳する"}
         </button>
       </form>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 p-4">
-        <p className="text-sm font-semibold text-emerald-800">
-          次の月次利息見込み: <span className="text-lg font-black">+{formatYen(nextInterestYen)}</span>
-        </p>
+      {/* Manual Interest override helper box */}
+      <div className="mt-5 flex flex-col gap-4 border-t border-stone-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="text-xs text-stone-500 font-medium">
+          ※ 次回予定日を待たずに今すぐごほうび利息を付与する場合は、右のボタンから即座に「手動前倒し付与」することも可能です。
+        </div>
+
         <button
           type="button"
           disabled={isSubmitting}
           onClick={handleAddInterest}
-          className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 disabled:opacity-50 whitespace-nowrap self-start"
         >
-          {isSubmitting ? "処理中..." : "利息を付与"}
+          <span>🎁</span>
+          <span>利息 {formatYen(nextInterestYen)} を手動付与する</span>
         </button>
       </div>
 
       {message ? (
         <p
-          className={`mt-4 rounded-2xl px-4 py-3 text-sm font-bold ${
-            message.kind === "success" ? "bg-sky-50 text-sky-800" : "bg-rose-50 text-rose-800"
+          className={`mt-4 rounded-lg px-4 py-2.5 text-xs font-semibold ${
+            message.kind === "success"
+              ? "bg-emerald-50 text-emerald-800 border border-emerald-100"
+              : "bg-rose-50 text-rose-800 border border-rose-100"
           }`}
         >
           {message.text}
