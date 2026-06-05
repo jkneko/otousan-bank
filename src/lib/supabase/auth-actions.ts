@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { createClient } from "./server";
+import { getChildAccounts } from "./data";
+import { processAutomaticInterest } from "./interest-scheduler";
 
 export async function loginAction(formData: FormData) {
   const email = formData.get("email") as string;
@@ -18,6 +20,20 @@ export async function loginAction(formData: FormData) {
 
   if (error) {
     return { error: `ログインに失敗しました: ${error.message}` };
+  }
+
+  // ----- Automatic interest accrual on login -----
+  try {
+    // Fetch all child accounts for the logged‑in parent user
+    const accounts = await getChildAccounts();
+    for (const acc of accounts) {
+      // Run accrual for each account; ignore errors so login still proceeds
+      await processAutomaticInterest(acc.id).catch((e) => {
+        console.error(`自動利息付与失敗 (account ${acc.id}):`, e);
+      });
+    }
+  } catch (e) {
+    console.error("自動利息付与全体エラー:", e);
   }
 
   revalidatePath("/dashboard");
