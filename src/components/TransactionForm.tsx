@@ -2,11 +2,10 @@
 
 import { FormEvent, useMemo, useState } from "react";
 
-import { addInterestAction, addTransactionAction } from "@/lib/supabase/actions";
+import { addTransactionAction } from "@/lib/supabase/actions";
 import { createTransaction, TransactionValidationError } from "@/lib/bank-actions";
 import type { BankTransaction, ChildAccount } from "@/lib/domain";
-import { calculateMonthlyInterestYen } from "@/lib/interest";
-import { formatYen, parseYenInput } from "@/lib/money";
+import { parseYenInput } from "@/lib/money";
 
 type TransactionFormProps = {
   account: ChildAccount;
@@ -23,18 +22,6 @@ export function TransactionForm({ account, transactions, onTransactionsChange, i
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
-  const targetMonth = useMemo(() => today.slice(0, 7), [today]);
-
-  const currentBalanceYen = useMemo(() => {
-    return transactions
-      .filter((transaction) => transaction.accountId === account.id)
-      .reduce((sum, transaction) => sum + transaction.amountYen, 0);
-  }, [transactions, account.id]);
-
-  const nextInterestYen = calculateMonthlyInterestYen({
-    balanceYen: currentBalanceYen,
-    annualInterestRateBps: account.annualInterestRateBps,
-  });
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,53 +94,6 @@ export function TransactionForm({ account, transactions, onTransactionsChange, i
     }
   }
 
-  async function handleAddInterest() {
-    if (nextInterestYen <= 0) {
-      setMessage({ kind: "error", text: "付与できる利息がありません" });
-      return;
-    }
-
-    setIsSubmitting(true);
-    setMessage(null);
-
-    if (isSupabaseMode) {
-      const res = await addInterestAction({
-        accountId: account.id,
-        amountYen: nextInterestYen,
-        occurredOn: today,
-        targetMonth,
-      });
-
-      setIsSubmitting(false);
-
-      if (res.success) {
-        setMessage({
-          kind: "success",
-          text: `${targetMonth.slice(5)}月分のごほうび利息 ${formatYen(nextInterestYen)} を付与しました。`,
-        });
-      } else {
-        setMessage({
-          kind: "error",
-          text: res.error || "利息の保存に失敗しました",
-        });
-      }
-    } else {
-      // Local storage fallback
-      const transaction: BankTransaction = {
-        id: crypto.randomUUID(),
-        accountId: account.id,
-        type: "interest",
-        amountYen: nextInterestYen,
-        occurredOn: today,
-        memo: `${targetMonth.slice(5)}月分の利息（デモ用ブラウザ保存）`,
-      };
-
-      onTransactionsChange([...transactions, transaction]);
-      setMessage({ kind: "success", text: `利息 ${formatYen(nextInterestYen)} を付与しました` });
-      setIsSubmitting(false);
-    }
-  }
-
   return (
     <div className="border border-stone-200 bg-white p-6 rounded-xl">
       <h3 className="text-base font-black text-stone-900 flex items-center gap-2">
@@ -198,23 +138,6 @@ export function TransactionForm({ account, transactions, onTransactionsChange, i
           {isSubmitting ? "記帳中..." : "お取引を記帳する"}
         </button>
       </form>
-
-      {/* Manual Interest override helper box */}
-      <div className="mt-5 flex flex-col gap-4 border-t border-stone-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="text-xs text-stone-500 font-medium">
-          ※ 次回予定日を待たずに今すぐごほうび利息を付与する場合は、右のボタンから即座に「手動前倒し付与」することも可能です。
-        </div>
-
-        <button
-          type="button"
-          disabled={isSubmitting}
-          onClick={handleAddInterest}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 disabled:opacity-50 whitespace-nowrap self-start"
-        >
-          <span>🎁</span>
-          <span>利息 {formatYen(nextInterestYen)} を手動付与する</span>
-        </button>
-      </div>
 
       {message ? (
         <p
